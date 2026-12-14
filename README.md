@@ -1,5 +1,7 @@
 # Hardware Q&A Assistant for a Linux laptop (Problem 2)
 
+live demo link :https://sai0052.github.io/hw-assistant/hw-assistant-explorer.html
+
 A chatbot that answers plain-language questions about **this machine's hardware** by calling **read-only, allow-listed
 system tools** instead of guessing.
 
