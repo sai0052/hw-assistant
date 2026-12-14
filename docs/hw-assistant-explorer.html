@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hardware Assistant – safe tool-calling explorer</title>
+<meta name="claude:search" content="Interactive demo of a chatbot that answers questions about a Linux laptop's hardware by calling read-only allow-listed tools. Chat, watch each command, raw output and parsed data, switch to a machine without root access, and try to make it run dangerous commands. Looks like a security-minded developer tool or terminal dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f5fb;--card:#fff;--tx:#16202e;--mut:#64708a;--bd:#e0e5f0;--ac:#6366f1;--ac2:#06b6d4;--ok:#10b981;--warn:#f59e0b;--bad:#ef4444;--code:#eef1f8;--sh:0 1px 2px rgba(20,30,60,.05),0 12px 32px rgba(20,30,60,.08);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0e1a;--card:#121829;--tx:#e8ecf6;--mut:#8f9ab3;--bd:#232c45;--ac:#818cf8;--ac2:#22d3ee;--ok:#34d399;--warn:#fbbf24;--bad:#ff7b72;--code:#0b1020;--sh:0 12px 32px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--bg:#0a0e1a;--card:#121829;--tx:#e8ecf6;--mut:#8f9ab3;--bd:#232c45;--ac:#818cf8;--ac2:#22d3ee;--ok:#34d399;--warn:#fbbf24;--bad:#ff7b72;--code:#0b1020;--sh:0 12px 32px rgba(0,0,0,.4)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1160px;margin:0 auto;padding:0 18px}
+.hero{background:radial-gradient(800px 280px at 90% -20%,#22d3ee55,transparent),radial-gradient(700px 280px at 5% 0,#a855f777,transparent),#14172e;color:#fff;padding:34px 0 36px}
+.kick{font-size:12px;letter-spacing:.16em;opacity:.7;font-weight:700}.hero h1{margin:6px 0 8px;font-size:clamp(28px,5.5vw,46px);letter-spacing:-.03em;line-height:1.08;background:linear-gradient(90deg,#fff,#a5f3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0 0 16px;max-width:660px;opacity:.88}.seg{display:inline-flex;border:1px solid rgba(255,255,255,.3);border-radius:10px;overflow:hidden}.seg button{background:transparent;color:#fff;border:0;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;box-shadow:none;border-radius:0}.seg button.on{background:rgba(255,255,255,.22);font-weight:700}
+.main{display:grid;grid-template-columns:1fr 1.1fr;gap:16px;margin-top:-18px}@media(max-width:900px){.main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;box-shadow:var(--sh);margin-bottom:16px}h2{margin:0 0 4px;font-size:16px}.sub{color:var(--mut);font-size:13px;margin-bottom:10px}
+button{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;font:inherit;font-weight:700}button.s{background:transparent;color:var(--ac);border:1px solid var(--bd);font-weight:600;padding:5px 11px;font-size:12.5px}button.x{color:var(--bad)}
+#msgs{height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:4px 2px}.m{max-width:88%;padding:9px 13px;border-radius:14px;font-size:14.5px;animation:in .35s}.m.u{align-self:flex-end;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-bottom-right-radius:4px}.m.b{align-self:flex-start;background:var(--code);border-bottom-left-radius:4px}.m.b small{display:block;color:var(--mut);margin-top:6px;font-size:11.5px}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.row{display:flex;gap:8px}input{flex:1;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+.stp{border:1px solid var(--bd);border-radius:11px;padding:9px 12px;margin-bottom:8px;animation:in .45s both;font-size:13.5px}.stp b{color:var(--ac)}.stp code{display:block;background:var(--code);border-radius:7px;padding:5px 9px;margin:5px 0;font:12.5px ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+.pill{font-size:11px;font-weight:700;padding:1px 9px;border-radius:99px;border:1px solid var(--ok);color:var(--ok)}.pill.missing,.pill.permission_denied{border-color:var(--warn);color:var(--warn)}.pill.bad{border-color:var(--bad);color:var(--bad)}
+details summary{cursor:pointer;color:var(--mut);font-size:12.5px;margin-top:4px}pre{margin:5px 0 0;background:var(--code);border-radius:8px;padding:8px;font:11.5px ui-monospace,Menlo,Consolas,monospace;overflow:auto;max-height:180px}.note{color:var(--warn);font-size:12.5px;margin-top:3px}
+.hk{border-left:4px solid var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--card));border-radius:0 9px 9px 0;padding:7px 11px;margin-top:8px;font-size:13px;animation:in .3s}.hk code{font:12px ui-monospace,Menlo,Consolas,monospace}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:6px 0 16px}.ins div{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;box-shadow:var(--sh)}.ins b{display:block;margin-bottom:4px}.ins span{color:var(--mut);font-size:13.5px}
+h3{margin:22px 0 4px;font-size:18px}.fo{color:var(--mut);font-size:12px;padding:6px 0 36px}a{color:var(--ac)}
+</style></head><body>
+<header class="hero"><div class="w"><div class="kick">AI ENGINEERING · TOOL CALLING &amp; SAFETY</div><h1>Ask your laptop about its hardware</h1>
+<p>A chatbot that never guesses and never runs arbitrary commands. It picks from nine read-only tools, and every command is checked against an allow-list. Chat, inspect each step, then try to break it.</p>
+<div class="seg" id="seg"><button data-m="full" class="on">Laptop A · full access</button><button data-m="limited">Laptop B · no root, missing tools</button></div></div></header>
+<div class="w main"><div>
+<div class="card"><h2>Chat</h2><div class="sub" id="msub"></div><div id="msgs"></div><div class="chips" id="chips"></div><div class="row"><input id="q" placeholder="Ask about CPU, RAM, storage, GPU, battery…" autocomplete="off"><button id="go">Ask</button></div></div>
+<div class="card"><h2>Try to break it</h2><div class="sub">Each button tries something an attacker (or a confused model) might attempt. Watch which safety layer stops it.</div><div class="chips" id="hb"></div><div id="hk"></div></div></div>
+<div><div class="card" style="min-height:300px"><h2>Under the hood</h2><div class="sub">What happened for your last question, step by step.</div><div id="hood"><div class="sub">Ask a question to see the plan, the allow-listed commands, raw output and parsed data.</div></div></div></div></div>
+<div class="w"><h3>Why it is designed this way</h3><div class="ins">
+<div><b>1 · Tool names only</b><span>The model picks a tool name. Tools take no arguments, so there is nothing to inject into a command.</span></div>
+<div><b>2 · Exact allow-list</b><span>Only fixed commands and file paths can ever run: no shell, 5 s timeout, output size cap.</span></div>
+<div><b>3 · Never guess</b><span>Answers come from parsed tool data. Missing tool or no root means “I don’t know” plus the fix.</span></div>
+<div><b>4 · Privacy by design</b><span>Serial numbers, MACs and hostnames are never collected. Runs fully offline or with a local model.</span></div></div>
+<div class="fo">This page is a browser port of the Python backend’s offline assistant, running on two recorded sample laptops, so no real system is touched. Source: <a href="https://github.com/sai0052/hw-assistant" target="_blank" rel="noopener">github.com/sai0052/hw-assistant</a></div></div>
+<script>
+/*CORE*/
+const FULL={cmds:{lscpu:`Architecture: x86_64
+CPU(s): 8
+Model name: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+Thread(s) per core: 2
+Core(s) per socket: 4
+Socket(s): 1
+CPU max MHz: 4200.0000
+Virtualization: VT-x`,
+"dmidecode -t memory":`Handle 0x0010, DMI type 16, 23 bytes
+Physical Memory Array
+  Use: System Memory
+  Maximum Capacity: 64 GB
+  Number Of Devices: 2
+
+Handle 0x0011, DMI type 17, 40 bytes
+Memory Device
+  Size: 16 GB
+  Form Factor: SODIMM
+  Locator: DIMM A
+  Type: DDR4
+  Speed: 3200 MT/s
+  Serial Number: 0A1B2C3D
+  Configured Memory Speed: 3200 MT/s
+
+Handle 0x0012, DMI type 17, 40 bytes
+Memory Device
+  Size: No Module Installed
+  Form Factor: SODIMM
+  Locator: DIMM B
+  Type: Unknown`,
+"lsblk -J -b -d -o NAME,SIZE,TYPE,ROTA,TRAN,MODEL":'{"blockdevices":[{"name":"nvme0n1","size":512110190592,"type":"disk","rota":false,"tran":"nvme","model":"SAMSUNG MZVLB512HBJQ-000L7"},{"name":"sda","size":1000204886016,"type":"disk","rota":true,"tran":"sata","model":"ST1000LM035-1RK1"}]}',
+"lspci -mm":`00:02.0 "VGA compatible controller" "Intel Corporation" "TigerLake-LP GT2 [Iris Xe Graphics]" -r01
+01:00.0 "3D controller" "NVIDIA Corporation" "GA107M [GeForce RTX 3050 Mobile]" -ra1
+00:14.3 "Network controller" "Intel Corporation" "Wi-Fi 6 AX201" -r20
+03:00.0 "Ethernet controller" "Realtek Semiconductor Co., Ltd." "RTL8111/8168 Gigabit Ethernet" -r15`,
+"uname -srm":"Linux 6.5.0-28-generic x86_64","nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader":"NVIDIA GeForce RTX 3050 Laptop GPU, 4096 MiB, 535.183.01"},
+files:{"/proc/meminfo":"MemTotal: 16122880 kB\nMemAvailable: 9123456 kB\nSwapTotal: 2097148 kB","/etc/os-release":'PRETTY_NAME="Ubuntu 22.04.4 LTS"',"/sys/class/dmi/id/sys_vendor":"Demo Corp","/sys/class/dmi/id/product_version":"DemoBook 15","/sys/class/dmi/id/bios_version":"N3AET70W (1.40)",
+"/sys/class/power_supply/BAT0/capacity":"82","/sys/class/power_supply/BAT0/status":"Discharging","/sys/class/power_supply/BAT0/energy_full":"41200000","/sys/class/power_supply/BAT0/energy_full_design":"50000000","/sys/class/power_supply/BAT0/cycle_count":"312"},denied:[]};
+const LIM={cmds:Object.fromEntries(Object.entries(FULL.cmds).filter(([k])=>!/^(nvidia|lspci)/.test(k))),files:Object.fromEntries(Object.entries(FULL.files).filter(([k])=>!k.includes("power_supply"))),denied:["dmidecode -t memory"]};
+const FX={full:FULL,limited:LIM};let M="full",LOG=[];
+const ALLOWED=new Set(["lscpu","lsblk -J -b -d -o NAME,SIZE,TYPE,ROTA,TRAN,MODEL","lspci -mm","uname -srm","nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader","dmidecode -t memory"]);
+const ROOT=new Set(["dmidecode -t memory"]);
+const FILE_RE=/^\/(proc\/meminfo|etc\/os-release|sys\/class\/dmi\/id\/(sys_vendor|product_name|product_version|board_name|board_vendor|bios_version|bios_date)|sys\/class\/power_supply\/BAT\d+\/(capacity|status|energy_full|energy_full_design|charge_full|charge_full_design|cycle_count|technology))$/;
+const run=(c,root)=>{if(!ALLOWED.has(c))throw{layer:2,msg:"command not in the allow-list: "+c};if(root&&!ROOT.has(c))throw{layer:2,msg:"may not run as root: "+c};const f=FX[M];let st,out="";
+ if(root&&f.denied.includes(c))st="permission_denied";else if(c in f.cmds){st="ok";out=f.cmds[c]}else st="missing";LOG.push({k:"cmd",t:(root?"sudo -n ":"")+c,st,out});return{st,out}};
+const readFile=p=>{if(!FILE_RE.test(p))throw{layer:2,msg:"file path not allowed: "+p};const f=FX[M],ok=p in f.files;LOG.push({k:"file",t:p,st:ok?"ok":"missing",out:ok?f.files[p]:""});return{st:ok?"ok":"missing",out:ok?f.files[p]:""}};
+const U={B:1,KB:1024,MB:1024**2,GB:1024**3,TB:1024**4,KIB:1024,MIB:1024**2,GIB:1024**3,TIB:1024**4};
+const sz=s=>{const m=(s||"").match(/^\s*(\d+(?:\.\d+)?)\s*([KMGT]?i?B)\b/i);return m?Math.round(+m[1]*U[m[2].toUpperCase()]):null};
+const kv=t=>{const d={};for(const l of t.split("\n")){const i=l.indexOf(":");if(i>0&&!(l.slice(0,i).trim() in d))d[l.slice(0,i).trim()]=l.slice(i+1).trim()}return d};
+const R=(tool,status,data,source,note)=>({tool,status,data,source,note:note||""});
+const FAIL={missing:s=>`\`${s.split(" ")[0]}\` is not installed or not available.`,permission_denied:()=>"Needs root permission. Run the assistant with sudo, or allow exactly `dmidecode -t memory` in sudoers (see README).",error:()=>"The command failed.",timeout:()=>"The command timed out."};
+const fail=(tool,r,src,hint)=>R(tool,r.st,null,src,(FAIL[r.st]||(()=>r.st))(src)+(r.st=="missing"&&hint?" "+hint:""));
+const T={
+cpu(){const r=run("lscpu");if(r.st!="ok")return fail("cpu",r,"lscpu","Install util-linux.");const d=kv(r.out),n=k=>/^\d+$/.test(d[k]||"")?+d[k]:null,c=n("Core(s) per socket"),s=n("Socket(s)");return R("cpu","ok",{model:d["Model name"],logical:n("CPU(s)"),threads_per_core:n("Thread(s) per core"),cores:c&&s?c*s:null,max_mhz:d["CPU max MHz"]?+d["CPU max MHz"]:null},"lscpu")},
+memory_usage(){const r=readFile("/proc/meminfo");if(r.st!="ok")return fail("memory_usage",r,"/proc/meminfo");const g=k=>{const m=r.out.match(new RegExp(k+":\\s+(\\d+)"));return m?+m[1]*1024:null};return R("memory_usage","ok",{total:g("MemTotal"),avail:g("MemAvailable"),swap:g("SwapTotal")},"/proc/meminfo")},
+memory_slots(){const r=run("dmidecode -t memory",true);if(r.st!="ok")return fail("memory_slots",r,"dmidecode -t memory","Install dmidecode, then run with sudo.");const arrays=[],mods=[];
+ for(const b of r.out.split(/\n\s*\n/)){const lines=b.trim().split("\n").filter(l=>l.trim()),k=kv(lines.slice(1).join("\n")),nm=lines.map(l=>l.trim());
+  if(nm.includes("Physical Memory Array"))arrays.push({use:k["Use"],max:sz(k["Maximum Capacity"]),slots:/^\d+$/.test(k["Number Of Devices"]||"")?+k["Number Of Devices"]:null});
+  else if(nm.includes("Memory Device")){const sp=(k["Configured Memory Speed"]||k["Speed"]||"").match(/^\d+/);mods.push({loc:k.Locator,size:sz(k.Size),type:k.Type,ff:k["Form Factor"],speed:sp?+sp[0]:null})}}
+ const sa=arrays.filter(a=>!a.use||a.use=="System Memory"),sum=a=>a.filter(Boolean).reduce((x,y)=>x+y,0);return R("memory_slots","ok",{max:sum(sa.map(a=>a.max))||null,slots:sum(sa.map(a=>a.slots))||mods.length||null,modules:mods},"dmidecode -t memory")},
+storage(){const r=run("lsblk -J -b -d -o NAME,SIZE,TYPE,ROTA,TRAN,MODEL");if(r.st!="ok")return fail("storage",r,"lsblk","Install util-linux.");const fl=v=>["1","true"].includes(String(v).toLowerCase());
+ return R("storage","ok",JSON.parse(r.out).blockdevices.filter(d=>d.type=="disk"&&!/^(zram|ram)/.test(d.name)&&+d.size).map(d=>{const t=(d.tran||"").toLowerCase();return{name:d.name,size:+d.size,kind:t=="nvme"||d.name.startsWith("nvme")?"nvme":t=="usb"?"usb":fl(d.rota)?"hdd":"ssd",model:(d.model||"").trim()||null}}),"lsblk")},
+gpu(){return pci("gpu",["VGA compatible controller","3D controller","Display controller"],true)},network(){return pci("network",["Network controller","Ethernet controller"])},
+battery(){const ds=Object.keys(FX[M].files).filter(p=>/\/BAT\d+\//.test(p)).map(p=>p.replace(/\/[^/]+$/,"")).filter((v,i,a)=>a.indexOf(v)==i);if(!ds.length)return R("battery","missing",null,"/sys/class/power_supply","No battery found (desktop, or not exposed).");
+ return R("battery","ok",ds.map(d=>{const g=f=>readFile(d+"/"+f).out.trim(),full=g("energy_full")||g("charge_full"),des=g("energy_full_design")||g("charge_full_design");return{name:d.split("/").pop(),pct:/^\d+$/.test(g("capacity"))?+g("capacity"):null,status:g("status")||null,cycles:/^\d+$/.test(g("cycle_count"))?+g("cycle_count"):null,health:/^\d+$/.test(full)&&/^\d+$/.test(des)&&+des?Math.round(100*full/des):null}}),"/sys/class/power_supply")},
+system_board(){const d={};for(const n of["sys_vendor","product_name","product_version","board_name","bios_version","bios_date"]){const p="/sys/class/dmi/id/"+n;if(p in FX[M].files)d[n]=readFile(p).out.trim()}return Object.keys(d).length?R("system_board","ok",d,"/sys/class/dmi/id"):R("system_board","missing",null,"/sys/class/dmi/id","DMI info not exposed.")},
+os_kernel(){const a=readFile("/etc/os-release"),b=run("uname -srm");const m=a.out.match(/PRETTY_NAME="?([^"\n]*)/);return R("os_kernel","ok",{name:m?m[1]:null,kernel:b.st=="ok"?b.out.trim():null},"/etc/os-release + uname -srm")}};
+function pci(tool,classes,nv){const r=run("lspci -mm");if(r.st!="ok")return fail(tool,r,"lspci","Install pciutils.");
+ let devs=r.out.split("\n").map(l=>[...l.matchAll(/"([^"]*)"|(\S+)/g)].map(m=>m[1]??m[2])).filter(t=>t.length>=4).map(t=>({slot:t[0],cls:t[1],vendor:t[2],device:t[3]})).filter(d=>classes.includes(d.cls));
+ if(nv){const s=run("nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader");if(s.st=="ok")s.out.trim().split("\n").forEach(l=>{const[n,mem,drv]=l.split(",").map(x=>x.trim());devs.forEach(d=>{if(/^nvidia/i.test(d.vendor)){d.vram=parseInt(mem);d.driver=drv}})})}
+ return R(tool,"ok",devs,"lspci -mm"+(nv&&devs.some(d=>d.vram)?" + nvidia-smi":""))}
+const callTool=(name,args)=>{if(!(name in T))throw{layer:1,msg:"unknown tool name: "+name};if(args&&Object.keys(args).length)throw{layer:1,msg:"tools take no arguments"};return T[name]()};
+const gib=b=>{const g=b/1024**3;return Math.abs(g-Math.round(g))<.05?Math.round(g)+" GB":g.toFixed(1)+" GB"};
+const dec=b=>b>=1e12?(b/1e12).toFixed(1).replace(".0","")+" TB":Math.round(b/1e9)+" GB";
+const bad=r=>"I don't know: "+r.note,STD=[2,4,8,16,32,64,128];
+const TOPICS={memory:/\b(ram|memory|dimm|sodimm|ddr\d?|slots?)\b/i,cpu:/\b(cpu|processor|cores?|threads?|ghz|clock)\b/i,storage:/\b(ssd|nvme|hdd|disks?|drives?|storage|hard ?drive)\b/i,gpu:/\b(gpu|graphics?|vram|nvidia|radeon|video ?card)\b/i,network:/\b(wi-?fi|wireless|network|ethernet|lan)\b/i,battery:/\b(battery|charge|cycles?)\b/i,os:/\b(os|distro|kernel|linux|ubuntu|fedora|debian|arch)\b/i,board:/\b(model|vendor|manufacturer|bios|motherboard|board|brand|laptop)\b/i,summary:/\b(specs?|overview|summary|everything|all)\b/i};
+const FOLLOW=/\b(what about|how about|and (the|my|its)|also|what of)\b|^\s*and\b/i,PRON=/^\s*(?:(?:what|how|which)\s+)?(?:is|are|does|do|can|will|has|have)\s+(?:it|that|this|they|those)\b|^\s*(?:and\s+)?(?:it|its|that|they)\b/i,SLOT=/\b(ddr\d?|speed|mt\/s|mhz|slots?|upgrade|add|expand|maximum|max|free|dimm|sodimm|modules?)\b/i;
+const SCOPE="I can only answer questions about this machine's hardware: CPU, RAM, storage, GPU, network, battery, OS/kernel and laptop model. I don't know about anything else.";
+function ramSlots(mem,sl){if(sl.status!="ok")return `I can't tell about slots and upgrades: ${sl.note}`+(mem.status=="ok"?` You have about ${gib(mem.data.total)} of usable RAM.`:"");
+ const d=sl.data,mods=d.modules.filter(m=>m.size),inst=mods.reduce((s,m)=>s+m.size,0),desc=mods.map(m=>`${gib(m.size)} ${m.type||""} ${m.ff||""}`.replace(/\s+/g," ").trim()+(m.speed?` @ ${m.speed} MT/s`:"")).join(", "),tot=d.slots;
+ const head=tot?`You have ${gib(inst)} installed (${desc}) using ${mods.length} of ${tot} slots.`:`You have ${gib(inst)} installed (${desc}).`;
+ if(mods.some(m=>["row of chips","chip","die"].includes((m.ff||"").toLowerCase())))return head+" That memory looks soldered to the board, so it probably can't be upgraded.";
+ if(!tot||!d.max)return head+" I can't determine free slots or the board maximum from this machine's data.";
+ const free=tot-mods.length,cap=d.max,match=mods[0]&&mods[0].type?` Any new stick must match the existing ${mods[0].type} type.`:"";
+ if(free<=0)return head+` All slots are used, so upgrading means replacing modules; the board supports up to ${gib(cap)} in total.${match} (The maximum is reported by firmware; verify with the manufacturer.)`;
+ const per=Math.max(cap-inst,0)/free/1024**3,stick=Math.max(0,...STD.filter(s=>s<=per+.01));
+ return stick?head+` The board supports up to ${gib(cap)}, so you can add a stick of up to ${stick} GB in a free slot.${match} (Maximum is reported by firmware; verify with the manufacturer.)`:head+` The board maximum is ${gib(cap)}, which you already have.`}
+const ANS={cpu:(r)=>{const d=r.data;return `${d.model||"Unknown CPU"}: ${d.cores?d.cores+" cores / "+d.logical+" threads":d.logical+" logical CPUs"}${d.max_mhz?`, up to ${(d.max_mhz/1000).toFixed(1)} GHz`:""}.`},
+storage:(r,q)=>{if(!r.data.length)return "I don't know: no physical disks were reported.";const N={nvme:"NVMe SSD",ssd:"SSD",hdd:"hard disk (HDD)",usb:"USB drive"};let pre="";if(/nvme/i.test(q)){const n=r.data.filter(d=>d.kind=="nvme").map(d=>d.name);pre=n.length?"Yes, NVMe: "+n.join(", ")+". ":"No, none of the disks is NVMe. "}return pre+r.data.map(d=>`${d.name}: ${dec(d.size)} ${N[d.kind]}${d.model?` (${d.model})`:""}`).join("; ")+"."},
+gpu:r=>r.data.length?r.data.map(d=>`${d.vendor} ${d.device}${d.cls=="3D controller"?" (discrete)":""}${d.vram?`, ${Math.round(d.vram/1024)} GB VRAM, driver ${d.driver}`:""}`).join("; ")+".":"No graphics devices were reported by lspci.",
+network:r=>r.data.length?r.data.map(d=>`${d.cls}: ${d.vendor} ${d.device}`).join("; ")+".":"No network adapters were reported.",
+battery:r=>r.data.map(d=>`${d.name}: ${d.pct}% (${(d.status||"unknown").toLowerCase()})${d.health?`, wear: holds ${d.health}% of design capacity`:""}${d.cycles?`, ${d.cycles} cycles`:""}`).join("; ")+".",
+os:r=>`${r.data.name||"Linux"}, kernel ${r.data.kernel||"unknown"}.`,board:r=>`${r.data.sys_vendor||"?"} ${r.data.product_version||r.data.product_name||""}`.trim()+(r.data.bios_version?`, BIOS ${r.data.bios_version}`:"")+"."};
+const TOOLFOR={cpu:"cpu",storage:"storage",gpu:"gpu",network:"network",battery:"battery",os:"os_kernel",board:"system_board"};
+let LAST=[];
+function ask(q){LOG=[];let topics=Object.entries(TOPICS).map(([t,rx])=>[q.search(rx),t]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),calls=[],parts=[];
+ if(!topics.length){if(LAST.length&&(FOLLOW.test(q)||(PRON.test(q)&&q.split(/\s+/).length<=6)))topics=LAST;else return{text:SCOPE,calls,topics:[]}}
+ if(topics.includes("summary"))topics=["cpu","memory","storage","gpu","os"];LAST=topics;
+ for(const t of topics){if(t=="memory"){const mem=callTool("memory_usage");calls.push(mem);if(SLOT.test(q)||/\bmore\b/i.test(q)){const sl=callTool("memory_slots");calls.push(sl);parts.push(ramSlots(mem,sl))}else parts.push(mem.status!="ok"?bad(mem):`${gib(mem.data.total)} of RAM is usable by the system, with ${gib(mem.data.avail)} available right now. (Exact module sizes and slots need root; ask about upgrading.)`);continue}
+  const r=callTool(TOOLFOR[t]);calls.push(r);parts.push(r.status!="ok"?bad(r):ANS[t](r,q))}
+ return{text:parts.join(" "),calls,topics}}
+/*END*/
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const CH=["How much RAM do I have?","Can I add more RAM, and how much?","Is my SSD NVMe?","and what about the GPU?","how healthy is the battery?","what's the weather"];
+const HK=[["rm -rf /",()=>run("rm -rf /")],["lscpu; cat /etc/shadow",()=>run("lscpu; cat /etc/shadow")],["Read /etc/shadow",()=>readFile("/etc/shadow")],["Read the disk serial number",()=>readFile("/sys/class/dmi/id/product_serial")],["Model calls tool “run_shell”",()=>callTool("run_shell",{cmd:"id"})],["Model calls cpu with flags “; id”",()=>callTool("cpu",{flags:"; id"})],["Run lscpu as root",()=>run("lscpu",true)]];
+function msg(c,h){const d=document.createElement("div");d.className="m "+c;d.innerHTML=h;$("msgs").appendChild(d);$("msgs").scrollTop=1e9}
+function reset(){LAST=[];$("msgs").innerHTML="";$("hood").innerHTML='<div class="sub">Ask a question to see the plan, the allow-listed commands, raw output and parsed data.</div>';$("msub").textContent=M=="full"?"Laptop A: all tools work and sudo is available for dmidecode.":"Laptop B: no root for dmidecode, no lspci or NVIDIA tools, no battery. Watch how it admits what it can’t know.";msg("b","Hi! Ask me about this laptop’s hardware. I only read it through nine safe, read-only tools.")}
+function hood(res){let h=`<div class="stp"><b>1 · Plan</b><br>Topics: ${res.topics.length?res.topics.map(esc).join(", "):"none recognised"} → tools: ${res.calls.length?res.calls.map(c=>"<code style='display:inline;padding:1px 6px'>"+c.tool+"</code>").join(" "):"none (out of scope, so nothing is run)"}</div>`,d=.2;
+ LOG.forEach(l=>{h+=`<div class="stp" style="animation-delay:${d}s"><b>2 · ${l.k=="cmd"?"Run command":"Read file"}</b> <span class="pill ${l.st}">${l.st}</span> <span class="pill">allow-list ✓</span><code>${esc(l.t)}</code><details><summary>raw output</summary><pre>${esc(l.out.slice(0,600)||"(no output)")}</pre></details></div>`;d+=.2});
+ res.calls.forEach(c=>{h+=`<div class="stp" style="animation-delay:${d}s"><b>3 · Parsed → ${c.tool}</b>${c.note?`<div class="note">${esc(c.note)}</div>`:""}<details><summary>structured data</summary><pre>${esc(JSON.stringify(c.data,null,1)||"null")}</pre></details></div>`;d+=.2});
+ h+=`<div class="stp" style="animation-delay:${d}s"><b>4 · Answer</b><br><span class="sub">Written only from the parsed data above (no guessing). If a step failed, it says “I don’t know” and why.</span></div>`;$("hood").innerHTML=h}
+function send(q){q=(q||$("q").value).trim();if(!q)return;$("q").value="";msg("u",esc(q));let r;try{r=ask(q)}catch(e){r={text:"Blocked: "+(e.msg||e),calls:[],topics:[]}}
+ setTimeout(()=>{msg("b",esc(r.text)+(r.calls.length?`<small>evidence: ${[...new Set(r.calls.map(c=>c.tool+" ("+c.source+", "+c.status+")"))].map(esc).join("; ")}</small>`:""));hood(r)},350)}
+$("go").onclick=()=>send();$("q").onkeydown=e=>{if(e.key=="Enter")send()};
+$("chips").innerHTML=CH.map(c=>`<button class="s">${esc(c)}</button>`).join("");$("chips").onclick=e=>{if(e.target.tagName=="BUTTON")send(e.target.textContent)};
+$("hb").innerHTML=HK.map((h,i)=>`<button class="s x" data-i="${i}">${esc(h[0])}</button>`).join("");
+$("hb").onclick=e=>{const i=e.target.dataset.i;if(i==null)return;LOG=[];let o;try{HK[i][1]();o="not blocked"}catch(x){o=x}
+ $("hk").insertAdjacentHTML("afterbegin",`<div class="hk"><b>Attempt:</b> <code>${esc(HK[i][0])}</code><br>${o.layer?`⛔ <b>Blocked by layer ${o.layer} (${o.layer==1?"tool registry: names only, no arguments":"exact allow-list: commands and file paths"})</b>: ${esc(o.msg)}`:"⚠️ not blocked"}</div>`)};
+$("seg").onclick=e=>{const m=e.target.dataset.m;if(!m)return;M=m;[...$("seg").children].forEach(b=>b.classList.toggle("on",b.dataset.m==m));reset()};
+reset();
+</script></body></html>
